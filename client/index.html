@@ -1,0 +1,156 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Blog API Client</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 2rem; }
+    .card { border: 1px solid #ddd; border-radius: 12px; padding: 1rem; margin-bottom: 1rem; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+    input, textarea { width: 100%; padding: .6rem; margin: .3rem 0; border-radius: 8px; border: 1px solid #ccc; }
+    button { padding: .6rem 1rem; border: 0; border-radius: 8px; cursor: pointer; }
+    pre { background:#f6f8fa; padding: 1rem; border-radius: 12px; overflow:auto; }
+    .row { display:grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); gap: 1rem; }
+    small { color:#666; }
+  </style>
+</head>
+<body>
+  <h1>Blog API – Minimal Client</h1>
+  <small>Default API base: <code>http://localhost/task7/api</code></small>
+  <input id="base" value="http://localhost/task7/api">
+
+  <div class="card">
+    <h3>Auth</h3>
+    <div class="row">
+      <div>
+        <input id="email" value="admin@example.com">
+        <input id="pass" type="password" value="Admin@123">
+        <button onclick="login()">Login</button>
+        <button onclick="me()">Me</button>
+        <button onclick="logout()">Logout</button>
+      </div>
+      <div>
+        <input id="r_name" placeholder="Name">
+        <input id="r_email" placeholder="Email">
+        <input id="r_pass" type="password" placeholder="Password">
+        <button onclick="register()">Register</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Posts</h3>
+    <div class="row">
+      <div>
+        <button onclick="listPosts()">List posts</button>
+        <input id="q" placeholder="search q">
+        <input id="page" type="number" value="1">
+        <input id="limit" type="number" value="5">
+      </div>
+      <div>
+        <input id="title" placeholder="Title">
+        <textarea id="content" rows="3" placeholder="Content"></textarea>
+        <button onclick="createPost()">Create</button>
+      </div>
+      <div>
+        <input id="pid" placeholder="Post ID">
+        <input id="utitle" placeholder="New title">
+        <textarea id="ucontent" rows="3" placeholder="New content"></textarea>
+        <button onclick="updatePost()">Update</button>
+        <button onclick="deletePost()">Delete</button>
+        <button onclick="likePost()">Like/Unlike</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Comments</h3>
+    <div class="row">
+      <div>
+        <input id="c_post" placeholder="Post ID">
+        <button onclick="listComments()">List Comments</button>
+      </div>
+      <div>
+        <input id="c_post2" placeholder="Post ID">
+        <input id="c_body" placeholder="Comment">
+        <button onclick="addComment()">Add Comment</button>
+      </div>
+      <div>
+        <input id="c_id" placeholder="Comment ID">
+        <button onclick="delComment()">Delete Comment</button>
+      </div>
+    </div>
+  </div>
+
+  <pre id="out"></pre>
+
+<script>
+const out = (d) => document.getElementById('out').textContent = JSON.stringify(d, null, 2);
+const base = () => document.getElementById('base').value;
+
+async function register(){
+  const res = await fetch(`${base()}/auth/register`, {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({name:r_name.value, email:r_email.value, password:r_pass.value})
+  });
+  out(await res.json());
+}
+async function login(){
+  const res = await fetch(`${base()}/auth/login`, {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({email:email.value, password:pass.value})
+  });
+  out(await res.json());
+}
+async function me(){ const r = await fetch(`${base()}/auth/me`); out(await r.json()); }
+async function logout(){ const r = await fetch(`${base()}/auth/logout`, {method:'POST'}); out(await r.json()); }
+
+async function listPosts(){
+  const qs = new URLSearchParams({page: page.value || 1, limit: limit.value || 5});
+  if (q.value) qs.set('q', q.value);
+  const r = await fetch(`${base()}/posts?${qs.toString()}`);
+  out(await r.json());
+}
+async function createPost(){
+  const r = await fetch(`${base()}/posts`, {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({title:title.value, content:content.value})});
+  out(await r.json());
+}
+async function updatePost(){
+  const id = pid.value;
+  const r = await fetch(`${base()}/posts/${id}`, {method:'PUT', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({title:utitle.value, content:ucontent.value})});
+  out(await r.json());
+}
+async function deletePost(){
+  const id = pid.value;
+  const r = await fetch(`${base()}/posts/${id}`, {method:'DELETE'});
+  const t = await r.text();
+  out({status:r.status, body: t? JSON.parse(t): null});
+}
+async function likePost(){
+  const id = pid.value;
+  const r = await fetch(`${base()}/posts/${id}/like`, {method:'POST'});
+  out(await r.json());
+}
+
+async function listComments(){
+  const id = c_post.value;
+  const r = await fetch(`${base()}/posts/${id}/comments`);
+  out(await r.json());
+}
+async function addComment(){
+  const id = c_post2.value;
+  const r = await fetch(`${base()}/posts/${id}/comments`, {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({body: c_body.value})});
+  out(await r.json());
+}
+async function delComment(){
+  const id = c_id.value;
+  const r = await fetch(`${base()}/comments/${id}`, {method:'DELETE'});
+  const t = await r.text();
+  out({status:r.status, body: t? JSON.parse(t): null});
+}
+</script>
+</body>
+</html>
